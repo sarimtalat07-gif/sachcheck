@@ -23,9 +23,8 @@ Millions of students, parents, and small businesses in Pakistan receive fraudule
 ## Run Locally
 
 ```bash
-# 1. Install backend + frontend dependencies
+# 1. Install dependencies
 npm install
-npm --prefix client install
 
 # 2. Run unit tests
 npm test
@@ -45,21 +44,11 @@ npm start
 
 ---
 
-## Push to GitHub & Deploy (Render)
-1. Initialize & push:
-   ```bash
-   git init
-   git add .
-   git commit -m "feat: SachCheck Urdu & Roman Urdu scam shield + family alert hub"
-   git branch -M main
-   git remote add origin <YOUR_GITHUB_REPO_URL>
-   git push -u origin main
-   ```
-2. Deploy on **Render**:
-   - Create a new **Web Service** from your GitHub repo (`render.yaml` is already included).
-   - Build Command: `npm run install:all && npm run build`
-   - Start Command: `npm start`
-   - Optional Env Vars: `GEMINI_API_KEY`, `ALERT_WEBHOOK_URL`
+## Push to GitHub & Deploy (Vercel — Free, No Credit Card)
+1. Push your repo to GitHub (`git push -u origin main`).
+2. Go to [vercel.com/new](https://vercel.com/new) → sign in with GitHub → **Import** the repo → keep **Root Directory** as `.` (repo root) → click **Deploy**.
+   - Vercel uses `vercel.json` to run `npm run build`, serve `client/dist`, and route `/api/*` to `api/index.js`.
+   - Optional Environment Variables: `GEMINI_API_KEY`, `ALERT_WEBHOOK_URL`.
 
 ---
 
