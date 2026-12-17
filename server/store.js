@@ -1,11 +1,16 @@
 import fs from 'node:fs';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 const DATA_DIR = path.join(__dirname, 'data');
-const STORE_FILE = path.join(DATA_DIR, 'store.json');
+const SEED_FILE = path.join(DATA_DIR, 'store.json');
+const IS_SERVERLESS = Boolean(process.env.VERCEL || process.env.AWS_LAMBDA_FUNCTION_NAME);
+const STORE_FILE = IS_SERVERLESS
+  ? path.join(os.tmpdir(), 'sachcheck-store.json')
+  : SEED_FILE;
 
 const DEFAULT_STATE = {
   stats: {
@@ -108,19 +113,28 @@ const DEFAULT_STATE = {
   ],
 };
 
-function ensureDataDir() {
-  if (!fs.existsSync(DATA_DIR)) {
-    fs.mkdirSync(DATA_DIR, { recursive: true });
+function ensureStoreDir() {
+  const dir = path.dirname(STORE_FILE);
+  if (!fs.existsSync(dir)) {
+    fs.mkdirSync(dir, { recursive: true });
   }
 }
 
 export function readStore() {
-  ensureDataDir();
-  if (!fs.existsSync(STORE_FILE)) {
-    fs.writeFileSync(STORE_FILE, JSON.stringify(DEFAULT_STATE, null, 2), 'utf8');
-    return structuredClone(DEFAULT_STATE);
-  }
   try {
+    ensureStoreDir();
+    if (!fs.existsSync(STORE_FILE)) {
+      let initial = structuredClone(DEFAULT_STATE);
+      if (IS_SERVERLESS && fs.existsSync(SEED_FILE)) {
+        try {
+          initial = JSON.parse(fs.readFileSync(SEED_FILE, 'utf8'));
+        } catch {
+          initial = structuredClone(DEFAULT_STATE);
+        }
+      }
+      fs.writeFileSync(STORE_FILE, JSON.stringify(initial, null, 2), 'utf8');
+      return initial;
+    }
     const raw = fs.readFileSync(STORE_FILE, 'utf8');
     return JSON.parse(raw);
   } catch {
@@ -129,7 +143,11 @@ export function readStore() {
 }
 
 export function writeStore(nextState) {
-  ensureDataDir();
-  fs.writeFileSync(STORE_FILE, JSON.stringify(nextState, null, 2), 'utf8');
+  try {
+    ensureStoreDir();
+    fs.writeFileSync(STORE_FILE, JSON.stringify(nextState, null, 2), 'utf8');
+  } catch {
+    // Non-fatal fallback in restricted serverless environments
+  }
   return nextState;
 }
